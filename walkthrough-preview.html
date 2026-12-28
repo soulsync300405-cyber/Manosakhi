@@ -1,0 +1,265 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ManoSakhi Walkthrough Preview — Dual Camera + Companion</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;background:#17131f;color:#fff}
+#app{position:fixed;inset:0}canvas{display:block}
+.hud{position:fixed;z-index:5;pointer-events:none}.card{background:rgba(24,18,36,.78);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.16);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+#title{top:16px;left:16px;padding:14px 16px;max-width:min(430px,calc(100vw - 32px))}#title h1{font-size:20px;margin:0 0 4px;letter-spacing:.2px}#title p{margin:0;font-size:12.5px;line-height:1.45;color:#e8def7}
+.badge{display:inline-block;margin-top:8px;padding:4px 8px;border-radius:999px;background:#3b2a5d;color:#ffe9b8;font-size:11px;font-weight:700}
+#stats{top:16px;right:16px;padding:10px 12px;font-size:12px;text-align:right;line-height:1.55;min-width:150px}#stats b{color:#ffd98a}
+#bar{left:50%;transform:translateX(-50%);bottom:16px;display:flex;gap:8px;padding:8px;pointer-events:auto;flex-wrap:wrap;justify-content:center;max-width:96vw}
+button,select,input{font:inherit}button{border:0;border-radius:12px;padding:10px 13px;background:#6d4fc2;color:#fff;font-weight:750;cursor:pointer}button:hover{background:#8266d6}button.secondary{background:#332a4a}button.active{background:#d99a3d;color:#241605}
+#help{left:16px;bottom:16px;padding:10px 12px;font-size:12px;line-height:1.6;color:#eee7ff}kbd{background:#fff;color:#241b38;border-radius:5px;padding:1px 6px;font-weight:800;font-size:11px}
+#prompt{left:50%;bottom:82px;transform:translateX(-50%);padding:8px 14px;font-size:13px;display:none}
+#panel{position:fixed;z-index:8;top:76px;right:16px;width:min(360px,calc(100vw - 32px));max-height:calc(100vh - 170px);overflow:auto;padding:16px;display:none;pointer-events:auto}
+#panel.open{display:block}#panel h2{margin:0 0 4px;font-size:18px}#panel p{font-size:12px;color:#ddd2f5;line-height:1.45}
+.tabs{display:flex;gap:8px;margin:12px 0}.tabs button{flex:1}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}label{font-size:12px;font-weight:700;color:#efe9ff;display:flex;flex-direction:column;gap:5px}select,input[type=color],input[type=text]{width:100%;border:1px solid rgba(255,255,255,.2);background:#241b38;color:#fff;border-radius:10px;padding:8px}input[type=color]{height:38px;padding:3px}input[type=range]{width:100%}.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.checks label{flex-direction:row;align-items:center;background:rgba(255,255,255,.07);padding:8px;border-radius:10px}
+#speech{margin-top:14px;border-top:1px solid rgba(255,255,255,.15);padding-top:12px}#voiceStatus{font-size:12px;color:#ffe2a8;min-height:34px}
+#joy{position:fixed;z-index:6;left:22px;bottom:92px;width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);display:none;touch-action:none}#knob{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.85)}
+#touchBtns{position:fixed;z-index:6;right:16px;bottom:92px;display:none;flex-direction:column;gap:8px}#touchBtns button{width:58px;height:58px;border-radius:50%;padding:0}
+@media(pointer:coarse){#joy{display:block}#touchBtns{display:flex}#help{display:none}#title{max-width:calc(100vw - 190px)}#title p{display:none}}
+@media(max-width:700px){#help{display:none}#stats{font-size:11px;min-width:118px}#bar{bottom:10px}#bar button{padding:9px 10px;font-size:13px}}
+</style></head><body><div id="app"></div>
+<div class="hud card" id="title"><h1>ManoSakhi walkthrough preview</h1><p>Explore the room together. Toggle first / third person, walk, run, sit, wave and customise both characters. Preview only — no backend, account or production data is used.</p><span class="badge">Original procedural stylised characters · not photoreal · not MetaHuman</span></div>
+<div class="hud card" id="stats"><div><b id="fps">— FPS</b></div><div id="mode">Third person</div><div id="where">Room centre</div><div id="companionState">Companion: following</div></div>
+<div class="hud card" id="help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Shift</kbd> run<br><kbd>V</kbd> camera · <kbd>E</kbd> sit / interact · <kbd>Esc</kbd> close / release<br>Drag to look · scroll to zoom (third person)</div>
+<div class="hud card" id="prompt"></div>
+<nav class="hud card" id="bar"><button id="camBtn">👁 First person (V)</button><button id="sitBtn" class="secondary">🪑 Sit (E)</button><button id="waveBtn" class="secondary">👋 Wave</button><button id="speakBtn" class="secondary">💬 Companion speaks</button><button id="customBtn">✨ Customise</button></nav>
+<div id="joy"><div id="knob"></div></div><div id="touchBtns"><button id="tRun">Run</button><button id="tSit">E</button><button id="tCam">V</button></div>
+<aside class="card" id="panel"><h2>Character studio</h2><p>Choices save only in this browser (localStorage). Face, hair, skin, body, Indian and casual wardrobe, and accessories rebuild instantly.</p><div class="tabs"><button id="tabPlayer">Player</button><button id="tabCompanion" class="secondary">Companion</button></div><div class="grid" id="fields"></div><div class="checks" id="checks"></div>
+<div id="speech"><label>Companion line<input type="text" id="line" value="Namaste. I am right here with you. Shall we sit by the window for a while?"></label><p id="voiceStatus">Voice honesty: this preview uses your browser's built-in speechSynthesis voice if available. It is not a recorded human, not ElevenLabs, and no audio leaves the device for this line. Lip movement is an approximate procedural animation.</p><button id="speakBtn2">Speak line</button> <button id="resetBtn" class="secondary">Reset both</button></div></aside>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
+const DEFAULTS={player:{gender:'female',skin:'#a96b4a',hairStyle:'long',hair:'#201612',eye:'#2b1a12',lip:'#a84f5d',face:1,height:1,build:1,outfit:'kurta',primary:'#7c3f98',secondary:'#f2c14e',glasses:false,earrings:true,bindi:true,watch:true,scarf:true,cap:false},companion:{gender:'male',skin:'#8a5638',hairStyle:'short',hair:'#120d0b',eye:'#1d120d',lip:'#8d4a43',face:.95,height:1.06,build:1.05,outfit:'sherwani',primary:'#245c66',secondary:'#e8c47a',glasses:true,earrings:false,bindi:false,watch:true,scarf:false,cap:false}};
+let cfg;try{cfg=JSON.parse(localStorage.getItem('manosakhi-walkthrough-preview-v1'))||structuredClone(DEFAULTS)}catch{cfg=structuredClone(DEFAULTS)}
+cfg.player={...DEFAULTS.player,...cfg.player};cfg.companion={...DEFAULTS.companion,...cfg.companion};
+const save=()=>localStorage.setItem('manosakhi-walkthrough-preview-v1',JSON.stringify(cfg));
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('app').appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x2a2138);scene.fog=new THREE.Fog(0x2a2138,18,34);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.08,100);
+scene.add(new THREE.HemisphereLight(0xfff2df,0x4a3a5f,1.15));
+const sun=new THREE.DirectionalLight(0xffe3b3,2.4);sun.position.set(-5,7,-3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-9;sun.shadow.camera.right=9;sun.shadow.camera.top=9;sun.shadow.camera.bottom=-9;scene.add(sun);
+const warm=new THREE.PointLight(0xffb36b,18,9,1.8);warm.position.set(3.8,2.4,2.8);scene.add(warm);
+const mat=(c,r=.75)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:.03});
+function box(x,y,z,sx,sy,sz,c,r=.8){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(c,r));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;scene.add(m);return m}
+function cyl(x,y,z,rt,rb,h,c,seg=24){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;scene.add(m);return m}
+const obstacles=[];const obstacle=(x,z,sx,sz,label)=>obstacles.push({x,z,hx:sx/2,hz:sz/2,label});
+// Room 12 x 9 m, restored walkthrough world
+(function room(){
+ const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.fillStyle='#8a5a3b';g.fillRect(0,0,512,512);for(let i=0;i<8;i++){g.fillStyle=i%2?'#966644':'#7e5134';g.fillRect(0,i*64,512,62);g.strokeStyle='rgba(60,30,15,.45)';for(let j=0;j<28;j++){g.beginPath();g.moveTo(0,i*64+Math.random()*60);g.bezierCurveTo(150,i*64+Math.random()*60,350,i*64+Math.random()*60,512,i*64+Math.random()*60);g.stroke()}}
+ const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(3,2.2);tex.colorSpace=THREE.SRGBColorSpace;
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(12,9),new THREE.MeshStandardMaterial({map:tex,roughness:.72}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+ const rug=cyl(0,.015,.4,2.05,2.05,.03,0x6d3566,48);rug.scale.z=.72;const rug2=cyl(0,.035,.4,1.55,1.55,.02,0xc98a4b,48);rug2.scale.z=.72;
+ box(0,1.7,-4.55,12,3.4,.18,0xe8dccb);box(0,1.7,4.55,12,3.4,.18,0xdccdbd);box(-6.05,1.7,0,.18,3.4,9.2,0xe2d2bd);box(6.05,1.7,0,.18,3.4,9.2,0xe8dccb);
+ box(0,.12,-4.42,12,.24,.08,0x7a4a32);box(0,.12,4.42,12,.24,.08,0x7a4a32);box(-5.92,.12,0,.08,.24,9,0x7a4a32);box(5.92,.12,0,.08,.24,9,0x7a4a32);
+ // Window with daylight panes, curtains, wall art
+ box(-3.4,1.95,-4.43,3.4,2.0,.08,0x5b3b2a);box(-3.4,1.95,-4.37,3.15,1.75,.04,0xbfe3ef,.25);box(-3.4,1.95,-4.33,.08,1.75,.05,0x5b3b2a);box(-3.4,1.95,-4.33,3.15,.08,.05,0x5b3b2a);
+ box(-5.25,1.9,-4.3,.38,2.35,.12,0x8e3f62);box(-1.55,1.9,-4.3,.38,2.35,.12,0x8e3f62);
+ box(2.8,2.05,-4.43,2.2,1.25,.07,0x4b315f);box(2.8,2.05,-4.38,1.95,1.0,.04,0xf2c14e);const sunDisc=cyl(2.45,2.18,-4.34,.3,.3,.03,0xd96c47,32);sunDisc.rotation.x=Math.PI/2;
+ // Sofa (sittable), coffee table, chairs
+ box(-3.5,.48,-2.55,3.2,.55,1.05,0x315f6b);box(-3.5,.95,-3.02,3.2,.75,.28,0x2a5260);box(-5.02,.78,-2.55,.32,.85,1.05,0x2a5260);box(-1.98,.78,-2.55,.32,.85,1.05,0x2a5260);
+ [-4.25,-2.75].forEach(x=>{box(x,.78,-2.52,1.28,.18,.88,0x3d7482);box(x,.72,-2.95,.55,.55,.16,0xf2c14e)});obstacle(-3.5,-2.7,3.4,1.25,'Sofa');
+ cyl(-3.5,.42,-1.25,1.0,1.0,.09,0x6b412b,36).scale.z=.58;cyl(-3.5,.2,-1.25,.09,.13,.42,0x3d281c);box(-3.85,.52,-1.3,.48,.06,.34,0x8e3f62);cyl(-3.05,.56,-1.15,.11,.09,.18,0xffffff);obstacle(-3.5,-1.25,2.0,1.15,'Coffee table');
+ [[1.8,2.9,0],[-.2,3.25,0]].forEach(([x,z])=>{box(x,.48,z,.72,.12,.72,0x9a5b38);box(x,.95,z+.34,.72,.95,.12,0x84502f);[[-.28,-.28],[.28,-.28],[-.28,.28],[.28,.28]].forEach(([dx,dz])=>box(x+dx,.24,z+dz,.08,.48,.08,0x5b3b2a));obstacle(x,z,.85,.85,'Chair')});
+ // Dining / study table, bookshelf, desk, plant, lamp, kitchen counter
+ box(.8,.78,3.05,2.7,.13,1.15,0x7a4a32);[[-1.15,-.42],[1.15,-.42],[-1.15,.42],[1.15,.42]].forEach(([dx,dz])=>box(.8+dx,.38,3.05+dz,.11,.76,.11,0x54331f));obstacle(.8,3.05,2.85,1.3,'Table');
+ box(5.45,1.25,-2.7,.75,2.5,2.6,0x5b3b2a);for(let s=0;s<4;s++){box(5.02,.45+s*.58,-2.7,.08,.07,2.35,0x7a4a32);for(let i=0;i<11;i++)box(5.0,.68+s*.58,-3.75+i*.2,.22,.38,.13,[0x8e3f62,0x315f6b,0xf2c14e,0x6d4fc2,0xd96c47][(i+s)%5])}obstacle(5.45,-2.7,.95,2.8,'Bookshelf');
+ box(4.7,.76,.9,1.9,.12,.95,0x6b412b);box(5.25,1.12,.9,.75,.55,.06,0x1d2430);box(5.21,1.12,.9,.66,.46,.03,0x9fd8e8,.25);obstacle(4.7,.9,2.05,1.1,'Desk');
+ cyl(5.15,.32,3.75,.34,.27,.64,0xb85c48);for(let i=0;i<9;i++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.13,.95,8),mat(i%2?0x2f7d4f:0x3f9d63));leaf.position.set(5.15+Math.cos(i)*.22,1.05,3.75+Math.sin(i)*.22);leaf.rotation.z=Math.cos(i)*.55;leaf.rotation.x=Math.sin(i)*.55;leaf.castShadow=true;scene.add(leaf)}obstacle(5.15,3.75,.8,.8,'Plant');
+ cyl(3.8,.05,2.8,.28,.34,.1,0x332a4a);cyl(3.8,.95,2.8,.045,.045,1.8,0x332a4a);const shade=cyl(3.8,2.02,2.8,.34,.48,.58,0xffd9a0);shade.material.emissive=new THREE.Color(0x8a4b12);obstacle(3.8,2.8,.65,.65,'Lamp');
+ box(-5.35,.55,2.6,1.05,1.1,3.2,0xded3c4);box(-5.35,1.14,2.6,1.18,.1,3.35,0x4b315f);box(-5.78,2.0,2.6,.12,1.0,3.0,0x8a6f55);obstacle(-5.35,2.6,1.25,3.4,'Counter');
+})();
+// Original procedural articulated characters (stylised, deliberately not photoreal)
+function mesh(parent,geo,color,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat(color,.68));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
+const sph=(r,w=24,h=18)=>new THREE.SphereGeometry(r,w,h), cap=(r,l)=>new THREE.CapsuleGeometry(r,l,6,14);
+function buildCharacter(c){
+ const root=new THREE.Group(),hips=new THREE.Group();hips.position.y=.92;root.add(hips);root.scale.setScalar(c.height);
+ const female=c.gender==='female',build=c.build,skin=c.skin,prim=c.primary,sec=c.secondary;
+ const longOutfit=['kurta','saree','sherwani','lehenga','dress'].includes(c.outfit);
+ const legColor=['jeans','hoodie'].includes(c.outfit)?'#2d3a5f':c.outfit==='kurta'?'#f3ead8':sec;
+ function leg(side){const hip=new THREE.Group();hip.position.set(.13*side*build,-.02,0);hips.add(hip);
+  mesh(hip,cap(.085*build,.34),legColor,0,-.24,0);const knee=new THREE.Group();knee.position.y=-.48;hip.add(knee);
+  mesh(knee,cap(.07*build,.3),c.outfit==='saree'||c.outfit==='lehenga'||c.outfit==='dress'?skin:legColor,0,-.22,0);
+  const shoe=mesh(knee,new THREE.BoxGeometry(.13,.08,.29),c.outfit==='sherwani'?'#6b412b':'#f4f1ea',0,-.43,.055);shoe.geometry.translate(0,0,0);return{hip,knee}}
+ const legL=leg(-1),legR=leg(1);
+ // Torso shaped by gender/build, with outfit-specific silhouette
+ const torso=new THREE.Group();torso.position.y=.02;hips.add(torso);
+ const chest=mesh(torso,cap(.24*build,.34),prim,0,.34,0);chest.scale.set(female?1.02:1.12,1,.72);
+ mesh(torso,sph(.23*build),prim,0,.08,0).scale.set(1.05,.72,.75);
+ if(female&&!['hoodie'].includes(c.outfit)){[-1,1].forEach(s=>mesh(torso,sph(.095*build),prim,.105*s*build,.43,.145).scale.set(1,.9,.65))}
+ if(longOutfit){const skirt=mesh(torso,new THREE.CylinderGeometry(.25*build,(c.outfit==='saree'||c.outfit==='lehenga'?.46:.34)*build,c.outfit==='kurta'||c.outfit==='sherwani'?.62:.78,28,1,true),prim,0,-.18,0);skirt.material.side=THREE.DoubleSide;
+  const hem=mesh(torso,new THREE.TorusGeometry((c.outfit==='saree'||c.outfit==='lehenga'?.45:.33)*build,.022,8,36),sec,0,c.outfit==='kurta'||c.outfit==='sherwani'?.49:.57,0);hem.rotation.x=Math.PI/2;hem.position.y-=.98;}
+ if(c.outfit==='saree'){const drape=mesh(torso,new THREE.BoxGeometry(.16,.78,.035),sec,.03,.3,.19);drape.rotation.z=-.55;const pallu=mesh(torso,new THREE.BoxGeometry(.3,.62,.025),sec,-.24,.12,-.16);pallu.rotation.z=.18}
+ if(c.outfit==='sherwani'||c.outfit==='kurta'){for(let i=0;i<5;i++)mesh(torso,sph(.022),sec,0,.52-i*.13,.205);mesh(torso,new THREE.TorusGeometry(.13,.025,8,24),sec,0,.62,.03).rotation.x=Math.PI/2.3}
+ if(c.outfit==='hoodie'){mesh(torso,new THREE.BoxGeometry(.3,.18,.04),sec,0,.12,.19);mesh(torso,sph(.19),prim,0,.62,-.1).scale.set(1.1,.75,.8)}
+ if(c.outfit==='tee')mesh(torso,new THREE.CylinderGeometry(.16,.16,.03,24),sec,0,.38,.18).rotation.x=Math.PI/2;
+ if(c.scarf||c.outfit==='lehenga'){const dup=mesh(torso,new THREE.BoxGeometry(.13,.72,.025),sec,.22,.25,.16);dup.rotation.z=.22;mesh(torso,new THREE.TorusGeometry(.16,.035,8,24),sec,0,.61,.02).rotation.x=Math.PI/2.15}
+ function arm(side){const sh=new THREE.Group();sh.position.set(.29*side*build,.52,0);torso.add(sh);sh.rotation.z=side*.1;
+  mesh(sh,cap(.075*build,.25),prim,0,-.18,0);const el=new THREE.Group();el.position.y=-.37;sh.add(el);
+  mesh(el,cap(.062*build,.23),skin,0,-.17,0);const hand=mesh(el,sph(.075),skin,0,-.38,.01);hand.scale.set(.85,1.15,.55);
+  if(c.watch&&side<0)mesh(el,new THREE.TorusGeometry(.07,.018,8,20),sec,0,-.29,0).rotation.x=Math.PI/2;
+  if(c.outfit==='saree'||c.outfit==='lehenga')mesh(el,new THREE.TorusGeometry(.07,.014,8,20),'#e8c47a',0,-.27,0).rotation.x=Math.PI/2;
+  return{sh,el,hand}}
+ const armL=arm(-1),armR=arm(1);
+ // Head / face
+ const neck=mesh(torso,cap(.065,.08),skin,0,.68,0);const head=new THREE.Group();head.position.y=.88;torso.add(head);
+ const skull=mesh(head,sph(.21),skin,0,.08,0);skull.scale.set(.92*c.face,1.08,.96);
+ mesh(head,sph(.13),skin,0,-.055,.075).scale.set(.82*c.face,.78,.78); // jaw/cheeks
+ mesh(head,sph(.035),skin,0,.025,.205).scale.set(.75,1.25,.75); // nose
+ [-1,1].forEach(s=>{mesh(head,sph(.045),skin,.195*s*c.face,.07,0).scale.set(.45,.8,.65); // ears
+  const white=mesh(head,sph(.037), '#ffffff',.078*s,.105,.184);white.scale.set(1.15,.82,.45);
+  const iris=mesh(head,sph(.019),c.eye,.078*s,.105,.214);iris.scale.set(1,1,.45);mesh(head,sph(.008),'#090909',.078*s,.105,.23);
+  const brow=mesh(head,new THREE.BoxGeometry(.085,.016,.018),c.hair,.08*s,.17,.198);brow.rotation.z=-s*.12;
+  const lash=mesh(head,new THREE.BoxGeometry(.075,.01,.012),'#1a1110',.078*s,.14,.207);lash.rotation.z=s*.06;
+  if(c.earrings){mesh(head,sph(.02),'#e8c47a',.205*s,-.015,.01);mesh(head,sph(.026),sec,.205*s,-.075,.01)}});
+ const mouth=mesh(head,sph(.045),c.lip,0,-.075,.185);mouth.scale.set(1.25,.34,.38);
+ const mouthOpen=mesh(head,sph(.032),'#5b2028',0,-.082,.19);mouthOpen.scale.set(1,.12,.3);
+ if(c.bindi)mesh(head,sph(.018),'#8e1f3f',0,.185,.205).scale.set(1,1,.4);
+ if(c.glasses){[-1,1].forEach(s=>{const ring=mesh(head,new THREE.TorusGeometry(.058,.008,8,28),'#241b38',.08*s,.105,.218)});mesh(head,new THREE.BoxGeometry(.05,.01,.01),'#241b38',0,.115,.218);[-1,1].forEach(s=>mesh(head,new THREE.BoxGeometry(.012,.01,.17),'#241b38',.145*s,.13,.13))}
+ // Hair styles
+ const hairG=new THREE.Group();head.add(hairG);
+ if(c.hairStyle!=='bald'){const top=mesh(hairG,sph(.222),c.hair,0,.145,-.025);top.scale.set(.98*c.face,1.02,1);const fringe=mesh(hairG,sph(.19),c.hair,0,.22,.075);fringe.scale.set(1,.55,.72);
+  if(c.hairStyle==='long'){const back=mesh(hairG,cap(.19,.52),c.hair,0,-.22,-.14);back.scale.set(1.05,1,.62);[-1,1].forEach(s=>mesh(hairG,cap(.055,.38),c.hair,.19*s,-.12,.035))}
+  if(c.hairStyle==='bun'){mesh(hairG,sph(.11),c.hair,0,.34,-.13);mesh(hairG,cap(.17,.18),c.hair,0,-.02,-.16).scale.z=.6}
+  if(c.hairStyle==='ponytail'){const p=mesh(hairG,cap(.075,.42),c.hair,0,-.12,-.24);p.rotation.x=.22;mesh(hairG,sph(.035),sec,0,.24,-.19)}
+  if(c.hairStyle==='curly'){for(let i=0;i<22;i++){const a=i/22*Math.PI*2;mesh(hairG,sph(.075),c.hair,Math.cos(a)*.16,.2+Math.sin(i*2.7)*.07,Math.sin(a)*.16-.02)}}
+  if(c.hairStyle==='bob'){const b=mesh(hairG,cap(.2,.2),c.hair,0,-.03,-.05);b.scale.set(1.05,1,.9)}
+  if(c.hairStyle==='short'){const b=mesh(hairG,sph(.215),c.hair,0,.1,-.06);b.scale.set(.98,.9,.95)}}
+ if(c.cap){mesh(head,sph(.225),sec,0,.19,0).scale.set(1,.62,1);mesh(head,new THREE.CylinderGeometry(.17,.19,.025,24),sec,0,.17,.22).scale.z=1.25}
+ root.traverse(o=>{if(o.isMesh)o.castShadow=true});
+ return{root,hips,torso,head,armL,armR,legL,legR,mouth,mouthOpen,eyes:head.children,cfg:c,phase:Math.random()*10,speed:0,sitting:false,waveUntil:0,speakUntil:0};
+}
+let player=buildCharacter(cfg.player),companion=buildCharacter(cfg.companion);
+player.root.position.set(.4,0,.6);player.root.rotation.y=Math.PI;companion.root.position.set(1.7,0,-.4);companion.root.rotation.y=-2.2;
+scene.add(player.root,companion.root);
+function rebuild(which){const old=which==='player'?player:companion,pos=old.root.position.clone(),rot=old.root.rotation.y,sit=old.sitting;scene.remove(old.root);const fresh=buildCharacter(cfg[which]);fresh.root.position.copy(pos);fresh.root.rotation.y=rot;fresh.sitting=sit;scene.add(fresh.root);if(which==='player')player=fresh;else companion=fresh}
+// Collision: circle vs AABB, room bounds
+function collide(p,r=.34){p.x=clamp(p.x,-5.55,5.55);p.z=clamp(p.z,-4.05,4.05);for(const o of obstacles){const dx=p.x-clamp(p.x,o.x-o.hx,o.x+o.hx),dz=p.z-clamp(p.z,o.z-o.hz,o.z+o.hz),d2=dx*dx+dz*dz;if(d2<r*r){if(d2>1e-6){const d=Math.sqrt(d2);p.x+=dx/d*(r-d);p.z+=dz/d*(r-d)}else{const left=Math.abs(p.x-(o.x-o.hx)),right=Math.abs(p.x-(o.x+o.hx)),top=Math.abs(p.z-(o.z-o.hz)),bot=Math.abs(p.z-(o.z+o.hz)),m=Math.min(left,right,top,bot);if(m===left)p.x=o.x-o.hx-r;else if(m===right)p.x=o.x+o.hx+r;else if(m===top)p.z=o.z-o.hz-r;else p.z=o.z+o.hz+r}}}}
+function blocked(x,z,r=.42){if(x<-5.55||x>5.55||z<-4.05||z>4.05)return true;return obstacles.some(o=>x>o.x-o.hx-r&&x<o.x+o.hx+r&&z>o.z-o.hz-r&&z<o.z+o.hz+r)}
+// A* on 0.5 m grid for companion follow + obstacle avoidance
+function findPath(start,goal){const step=.5,xs=[],zs=[];for(let x=-5.5;x<=5.51;x+=step)xs.push(+x.toFixed(2));for(let z=-4;z<=4.01;z+=step)zs.push(+z.toFixed(2));
+ const key=(i,j)=>i+','+j,nearest=p=>{let bi=0,bj=0,bd=1e9;xs.forEach((x,i)=>zs.forEach((z,j)=>{if(blocked(x,z))return;const d=(x-p.x)**2+(z-p.z)**2;if(d<bd){bd=d;bi=i;bj=j}}));return[bi,bj]};
+ const [si,sj]=nearest(start),[gi,gj]=nearest(goal),open=[{i:si,j:sj,g:0,f:0,p:null}],seen=new Map([[key(si,sj),open[0]]]);
+ while(open.length){open.sort((a,b)=>a.f-b.f);const cur=open.shift();if(cur.i===gi&&cur.j===gj){const path=[];for(let n=cur;n;n=n.p)path.push(new THREE.Vector3(xs[n.i],0,zs[n.j]));return path.reverse()}
+  for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const i=cur.i+di,j=cur.j+dj;if(i<0||j<0||i>=xs.length||j>=zs.length||blocked(xs[i],zs[j]))continue;const g=cur.g+Math.hypot(di,dj)*step,k=key(i,j);if(seen.has(k)&&seen.get(k).g<=g)continue;const node={i,j,g,f:g+Math.hypot(xs[i]-xs[gi],zs[j]-zs[gj]),p:cur};seen.set(k,node);open.push(node)}}
+ return[goal.clone()]}
+let compPath=[],compPathAt=0,compTarget=new THREE.Vector3();
+const keys=new Set();let yaw=.15,pitch=.28,zoom=4.6,firstPerson=false,camBlend=0,runToggle=false,joyVec={x:0,y:0};
+const seats=[{x:-4.25,z:-2.45,y:.82,ry:0,label:'sofa'},{x:-2.75,z:-2.45,y:.82,ry:0,label:'sofa'},{x:1.8,z:2.85,y:.55,ry:Math.PI,label:'chair'},{x:-.2,z:3.2,y:.55,ry:Math.PI,label:'chair'}];
+let playerSeat=null,companionSeat=null;
+function nearestSeat(p,max=1.7){let best=null,bd=max;for(const s of seats){const d=Math.hypot(p.x-s.x,p.z-s.z);if(d<bd){bd=d;best=s}}return best}
+function toggleSit(){if(player.sitting){player.sitting=false;playerSeat=null;player.root.position.y=0;player.root.position.z+=player.root.rotation.y===0?.75:-.0;companion.sitting=false;companionSeat=null;companion.root.position.y=0;return}
+ const s=nearestSeat(player.root.position,2.2)||seats[0];playerSeat=s;player.sitting=true;player.root.position.set(s.x,s.y-.55,s.z);player.root.rotation.y=s.ry;
+ const other=seats.find(x=>x!==s&&Math.abs(x.x-s.x)<2.2&&x.label===s.label);if(other){companionSeat=other;companion.sitting=true;companion.root.position.set(other.x,other.y-.55,other.z);companion.root.rotation.y=other.ry}}
+function toggleCamera(){firstPerson=!firstPerson;$('camBtn').textContent=firstPerson?'👁 Third person (V)':'👁 First person (V)';$('mode').textContent=firstPerson?'First person':'Third person'}
+function wave(who=player){who.waveUntil=performance.now()+2200}
+function speak(){const text=$('line').value.trim()||'Namaste.';companion.speakUntil=performance.now()+Math.max(2200,text.length*75);companion.waveUntil=performance.now()+900;
+ if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-IN';u.rate=.96;u.pitch=cfg.companion.gender==='female'?1.08:.88;const v=speechSynthesis.getVoices().find(v=>/en[-_]IN/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v)u.voice=v;u.onend=()=>companion.speakUntil=0;speechSynthesis.speak(u);$('voiceStatus').textContent='Speaking with browser voice: '+(v?v.name+' ('+v.lang+')':'default voice')+'. Not a human recording; lip movement is approximate.'}
+ else $('voiceStatus').textContent='speechSynthesis is unavailable in this browser, so the companion shows lip/head animation only — no voice is faked.'}
+addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;const k=e.key.toLowerCase();keys.add(k);if(k==='v')toggleCamera();if(k==='e')toggleSit();if(k==='escape'){$('panel').classList.remove('open');if(document.pointerLockElement)document.exitPointerLock()}if(['arrowup','arrowdown',' '].includes(k))e.preventDefault()});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+let dragging=false,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;yaw-=(e.clientX-lastX)*.005;pitch=clamp(pitch+(e.clientY-lastY)*.004,-.45,1.05);lastX=e.clientX;lastY=e.clientY});
+addEventListener('pointerup',()=>dragging=false);
+addEventListener('wheel',e=>{if(!firstPerson)zoom=clamp(zoom+e.deltaY*.004,2.4,7)},{passive:true});
+$('camBtn').onclick=toggleCamera;$('tCam').onclick=toggleCamera;$('sitBtn').onclick=toggleSit;$('tSit').onclick=toggleSit;$('waveBtn').onclick=()=>{wave(player);setTimeout(()=>wave(companion),350)};$('speakBtn').onclick=speak;$('speakBtn2').onclick=speak;
+$('tRun').onclick=e=>{runToggle=!runToggle;e.target.classList.toggle('active',runToggle)};
+// Mobile joystick
+(()=>{const joy=$('joy'),knob=$('knob');let id=null;const set=e=>{const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.min(42,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joyVec={x:Math.cos(a)*d/42,y:Math.sin(a)*d/42};knob.style.transform=`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px)`};
+ joy.addEventListener('pointerdown',e=>{id=e.pointerId;joy.setPointerCapture(id);set(e)});joy.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e)});const end=()=>{id=null;joyVec={x:0,y:0};knob.style.transform=''};joy.addEventListener('pointerup',end);joy.addEventListener('pointercancel',end)})();
+// Customisation UI
+let editing='player';
+const OUTFITS={kurta:'Kurta + dupatta (Indian)',saree:'Saree with drape (Indian)',sherwani:'Sherwani (Indian)',lehenga:'Lehenga choli (Indian)',tee:'T-shirt + jeans (casual)',hoodie:'Hoodie + jeans (casual)',dress:'Casual dress',jeans:'Shirt + jeans (casual)'};
+function field(label,inner){return `<label>${label}${inner}</label>`}
+function renderPanel(){const c=cfg[editing];$('tabPlayer').className=editing==='player'?'':'secondary';$('tabCompanion').className=editing==='companion'?'':'secondary';
+ const sel=(k,opts)=>`<select data-k="${k}">${Object.entries(opts).map(([v,t])=>`<option value="${v}" ${c[k]===v?'selected':''}>${t}</option>`).join('')}</select>`;
+ const col=(k)=>`<input type="color" data-k="${k}" value="${c[k]}">`;
+ const range=(k,min,max,step)=>`<input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${c[k]}">`;
+ $('fields').innerHTML=
+  field('Character',sel('gender',{female:'Female',male:'Male'}))+
+  field('Outfit',sel('outfit',OUTFITS))+
+  field('Hair style',sel('hairStyle',{long:'Long',short:'Short',bun:'Bun',ponytail:'Ponytail',curly:'Curly',bob:'Bob',bald:'Bald / shaved'}))+
+  field('Skin tone',col('skin'))+field('Hair colour',col('hair'))+field('Eye colour',col('eye'))+field('Lip colour',col('lip'))+
+  field('Outfit colour',col('primary'))+field('Accent colour',col('secondary'))+
+  field('Face width',range('face',.82,1.18,.01))+field('Height',range('height',.88,1.14,.01))+field('Body build',range('build',.82,1.28,.01));
+ $('checks').innerHTML=['glasses','earrings','bindi','watch','scarf','cap'].map(k=>`<label><input type="checkbox" data-k="${k}" ${c[k]?'checked':''}> ${k[0].toUpperCase()+k.slice(1)}</label>`).join('');
+ document.querySelectorAll('#panel [data-k]').forEach(el=>el.addEventListener('input',()=>{const k=el.dataset.k;cfg[editing][k]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;
+  if(k==='gender'){ // sensible preset, fully editable afterwards
+   if(cfg[editing].gender==='female'&&['sherwani'].includes(cfg[editing].outfit))cfg[editing].outfit='kurta';
+   if(cfg[editing].gender==='male'&&['saree','lehenga','dress'].includes(cfg[editing].outfit))cfg[editing].outfit='kurta';renderPanel()}
+  save();rebuild(editing)}))}
+$('customBtn').onclick=()=>{$('panel').classList.toggle('open');renderPanel()};
+$('tabPlayer').onclick=()=>{editing='player';renderPanel()};$('tabCompanion').onclick=()=>{editing='companion';renderPanel()};
+$('resetBtn').onclick=()=>{cfg=structuredClone(DEFAULTS);save();rebuild('player');rebuild('companion');renderPanel()};
+renderPanel();
+// Animation: idle / walk / run / sit / wave / speak (lip + blink)
+function animateCharacter(ch,t,dt){
+ const moving=ch.speed>.08,run=ch.speed>3.1,sitting=ch.sitting,waving=performance.now()<ch.waveUntil,speaking=performance.now()<ch.speakUntil;
+ ch.phase+=dt*(moving?(run?11:7.5):1.6);const s=Math.sin(ch.phase),s2=Math.sin(ch.phase+Math.PI);
+ const targetHipY=sitting?.48:.92;ch.hips.position.y=lerp(ch.hips.position.y,targetHipY,.16);
+ ch.torso.rotation.x=lerp(ch.torso.rotation.x,moving?(run?.16:.06):Math.sin(t*1.4)*.018,.12);
+ ch.torso.position.y=moving?Math.abs(Math.sin(ch.phase))*(run?.075:.04):Math.sin(t*1.7)*.012;
+ if(sitting){ch.legL.hip.rotation.x=ch.legR.hip.rotation.x=-1.45;ch.legL.knee.rotation.x=ch.legR.knee.rotation.x=1.45;ch.armL.sh.rotation.x=ch.armR.sh.rotation.x=-.35;ch.armL.el.rotation.x=ch.armR.el.rotation.x=-.45}
+ else if(moving){const amp=run?.95:.62;ch.legL.hip.rotation.x=s*amp;ch.legR.hip.rotation.x=s2*amp;ch.legL.knee.rotation.x=Math.max(0,-s)*(run?1.15:.65);ch.legR.knee.rotation.x=Math.max(0,-s2)*(run?1.15:.65);
+  ch.armL.sh.rotation.x=s2*amp*.78;ch.armR.sh.rotation.x=s*amp*.78;ch.armL.el.rotation.x=ch.armR.el.rotation.x=run?-.95:-.35}
+ else{ch.legL.hip.rotation.x*=.85;ch.legR.hip.rotation.x*=.85;ch.legL.knee.rotation.x*=.85;ch.legR.knee.rotation.x*=.85;
+  ch.armL.sh.rotation.x=Math.sin(t*1.5)*.05;ch.armR.sh.rotation.x=Math.sin(t*1.5+1)*.05;ch.armL.el.rotation.x=ch.armR.el.rotation.x=-.18+Math.sin(t*1.3)*.04}
+ if(waving){ch.armR.sh.rotation.z=-2.45;ch.armR.sh.rotation.x=0;ch.armR.el.rotation.z=Math.sin(t*11)*.55;ch.armR.el.rotation.x=-.25}else{ch.armR.sh.rotation.z=.1;ch.armR.el.rotation.z=0}
+ ch.armL.sh.rotation.z=-.1;
+ // Blink every ~3.4 s (scale eyelid/eye group via head children is avoided; use mouth-independent eye squash on whole head features is not used)
+ const blink=(t+ch.phase*.13)%3.4<.11;ch.head.scale.y=blink?.985:1;
+ ch.head.rotation.y=speaking?Math.sin(t*2.2)*.14:Math.sin(t*.55)*.05;ch.head.rotation.x=speaking?Math.sin(t*5)*.045:0;
+ const lip=speaking?(.35+Math.abs(Math.sin(t*13))*.9+Math.abs(Math.sin(t*7.3))*.35):.12;
+ ch.mouthOpen.scale.y=lerp(ch.mouthOpen.scale.y,lip,.45);ch.mouth.scale.y=speaking?.22:.34;
+}
+const clock=new THREE.Clock();let frames=0,fpsAt=performance.now();
+function turnTowards(ch,target,dt,rate=8){const want=Math.atan2(target.x-ch.root.position.x,target.z-ch.root.position.z);let d=((want-ch.root.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;ch.root.rotation.y+=d*Math.min(1,dt*rate)}
+function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ // Player movement relative to camera yaw
+ let ix=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+joyVec.x;
+ let iz=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0)+joyVec.y;
+ const len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len}
+ const running=keys.has('shift')||runToggle,speed=running?4.4:2.15;
+ if(!player.sitting&&(Math.abs(ix)>.02||Math.abs(iz)>.02)){
+  const sin=Math.sin(yaw),cos=Math.cos(yaw);
+  const vx=(ix*cos+iz*sin)*speed,vz=(-ix*sin+iz*cos)*speed;
+  // yaw=0 camera looks toward -z; W gives iz=-1 => vz=-speed (forward)
+  player.root.position.x+=vx*dt;player.root.position.z+=vz*dt;collide(player.root.position,.34);
+  player.speed=speed*Math.min(1,len);turnTowards(player,{x:player.root.position.x+vx,z:player.root.position.z+vz},dt,10);
+ }else player.speed=lerp(player.speed,0,.18);
+ // Companion follow with A* replanning
+ if(!companion.sitting){const p=player.root.position,c=companion.root.position,dist=Math.hypot(p.x-c.x,p.z-c.z);
+  const desired=new THREE.Vector3(p.x-Math.sin(player.root.rotation.y)*1.25,0,p.z-Math.cos(player.root.rotation.y)*1.25);
+  if(dist>1.35){if(performance.now()-compPathAt>650||compTarget.distanceTo(desired)>.8){compPath=findPath(c,desired);compTarget.copy(desired);compPathAt=performance.now()}
+   while(compPath.length&&compPath[0].distanceTo(c)<.28)compPath.shift();
+   const goal=compPath[0]||desired,dx=goal.x-c.x,dz=goal.z-c.z,d=Math.hypot(dx,dz);
+   if(d>.05){const cs=dist>3.4?3.9:2.35;c.x+=dx/d*cs*dt;c.z+=dz/d*cs*dt;collide(c,.34);companion.speed=cs;turnTowards(companion,goal,dt,7);$('companionState').textContent='Companion: following (A* path, '+compPath.length+' waypoints)'}
+  }else{companion.speed=lerp(companion.speed,0,.18);turnTowards(companion,p,dt,5);$('companionState').textContent=performance.now()<companion.speakUntil?'Companion: speaking':'Companion: beside you'}}
+ else companion.speed=0;
+ animateCharacter(player,t,dt);animateCharacter(companion,t+2,dt);
+ // Seamless dual camera: blend position + look target
+ camBlend=lerp(camBlend,firstPerson?1:0,1-Math.pow(.0015,dt));if(Math.abs(camBlend-(firstPerson?1:0))<.002)camBlend=firstPerson?1:0;
+ const pp=player.root.position.clone();pp.y+=1.58*cfg.player.height;
+ const thirdPos=new THREE.Vector3(pp.x+Math.sin(yaw)*Math.cos(pitch)*zoom,pp.y+Math.sin(pitch)*zoom+.35,pp.z+Math.cos(yaw)*Math.cos(pitch)*zoom);
+ thirdPos.x=clamp(thirdPos.x,-5.8,5.8);thirdPos.z=clamp(thirdPos.z,-4.3,4.3);thirdPos.y=clamp(thirdPos.y,.45,3.15);
+ const firstPos=pp.clone().add(new THREE.Vector3(Math.sin(player.root.rotation.y)*.08,0,Math.cos(player.root.rotation.y)*.08));
+ camera.position.lerpVectors(thirdPos,firstPos,camBlend);
+ const lookThird=pp.clone();lookThird.y-=.18;
+ const lookFirst=firstPos.clone().add(new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)));
+ // In first person, facing follows camera yaw for natural WASD
+ if(camBlend>.65&&!player.sitting&&player.speed<.1)player.root.rotation.y=Math.atan2(-Math.sin(yaw),-Math.cos(yaw));
+ camera.lookAt(lookThird.lerp(lookFirst,camBlend));
+ player.head.visible=camBlend<.72; // avoid head clipping in first person; body/arms remain visible looking down
+ const seat=nearestSeat(player.root.position,2.2),prompt=$('prompt');
+ if(player.sitting){prompt.style.display='block';prompt.textContent='Seated together — press E to stand'}else if(seat){prompt.style.display='block';prompt.textContent='Press E to sit on the '+seat.label}else prompt.style.display='none';
+ $('where').textContent=(player.sitting?'Seated · ':running&&player.speed>.1?'Running · ':player.speed>.1?'Walking · ':'')+'x '+player.root.position.x.toFixed(1)+', z '+player.root.position.z.toFixed(1);
+ frames++;if(performance.now()-fpsAt>500){$('fps').textContent=Math.round(frames*1000/(performance.now()-fpsAt))+' FPS';frames=0;fpsAt=performance.now()}
+ renderer.render(scene,camera)}
+tick();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+// Test hooks (read-only state for preview verification)
+window.__walkthrough={get player(){return player},get companion(){return companion},get firstPerson(){return firstPerson},toggleCamera,toggleSit,wave,speak,findPath,cfg};
+</script></body></html>
