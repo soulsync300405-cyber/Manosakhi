@@ -36,11 +36,11 @@ const DEFAULTS={player:{gender:'female',skin:'#a96b4a',hairStyle:'long',hair:'#2
 let cfg;try{cfg=JSON.parse(localStorage.getItem('manosakhi-walkthrough-preview-v1'))||structuredClone(DEFAULTS)}catch{cfg=structuredClone(DEFAULTS)}
 cfg.player={...DEFAULTS.player,...cfg.player};cfg.companion={...DEFAULTS.companion,...cfg.companion};
 const save=()=>localStorage.setItem('manosakhi-walkthrough-preview-v1',JSON.stringify(cfg));
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('app').appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('app').appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x2a2138);scene.fog=new THREE.Fog(0x2a2138,18,34);
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.08,100);
 scene.add(new THREE.HemisphereLight(0xfff2df,0x4a3a5f,1.15));
-const sun=new THREE.DirectionalLight(0xffe3b3,2.4);sun.position.set(-5,7,-3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-9;sun.shadow.camera.right=9;sun.shadow.camera.top=9;sun.shadow.camera.bottom=-9;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe3b3,2.4);sun.position.set(-5,7,-3);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-9;sun.shadow.camera.right=9;sun.shadow.camera.top=9;sun.shadow.camera.bottom=-9;scene.add(sun);
 const warm=new THREE.PointLight(0xffb36b,18,9,1.8);warm.position.set(3.8,2.4,2.8);scene.add(warm);
 const mat=(c,r=.75)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:.03});
 function box(x,y,z,sx,sy,sz,c,r=.8){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(c,r));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;scene.add(m);return m}
@@ -95,7 +95,7 @@ function buildCharacter(c){
  if(c.outfit==='sherwani'||c.outfit==='kurta'){for(let i=0;i<5;i++)mesh(torso,sph(.022),sec,0,.52-i*.13,.205);mesh(torso,new THREE.TorusGeometry(.13,.025,8,24),sec,0,.62,.03).rotation.x=Math.PI/2.3}
  if(c.outfit==='hoodie'){mesh(torso,new THREE.BoxGeometry(.3,.18,.04),sec,0,.12,.19);mesh(torso,sph(.19),prim,0,.62,-.1).scale.set(1.1,.75,.8)}
  if(c.outfit==='tee')mesh(torso,new THREE.CylinderGeometry(.16,.16,.03,24),sec,0,.38,.18).rotation.x=Math.PI/2;
- if(c.scarf||c.outfit==='lehenga'){const dup=mesh(torso,new THREE.BoxGeometry(.13,.72,.025),sec,.22,.25,.16);dup.rotation.z=.22;mesh(torso,new THREE.TorusGeometry(.16,.035,8,24),sec,0,.61,.02).rotation.x=Math.PI/2.15}
+ if((c.scarf&&c.outfit!=='saree')||c.outfit==='lehenga'){const dup=mesh(torso,new THREE.BoxGeometry(.13,.72,.025),sec,.22,.25,.16);dup.rotation.z=.22;mesh(torso,new THREE.TorusGeometry(.16,.035,8,24),sec,0,.61,.02).rotation.x=Math.PI/2.15}
  function arm(side){const sh=new THREE.Group();sh.position.set(.29*side*build,.52,0);torso.add(sh);sh.rotation.z=side*.1;
   mesh(sh,cap(.075*build,.25),prim,0,-.18,0);const el=new THREE.Group();el.position.y=-.37;sh.add(el);
   mesh(el,cap(.062*build,.23),skin,0,-.17,0);const hand=mesh(el,sph(.075),skin,0,-.38,.01);hand.scale.set(.85,1.15,.55);
@@ -245,7 +245,7 @@ function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.
  const pp=player.root.position.clone();pp.y+=1.58*cfg.player.height;
  const thirdPos=new THREE.Vector3(pp.x+Math.sin(yaw)*Math.cos(pitch)*zoom,pp.y+Math.sin(pitch)*zoom+.35,pp.z+Math.cos(yaw)*Math.cos(pitch)*zoom);
  thirdPos.x=clamp(thirdPos.x,-5.8,5.8);thirdPos.z=clamp(thirdPos.z,-4.3,4.3);thirdPos.y=clamp(thirdPos.y,.45,3.15);
- const firstPos=pp.clone().add(new THREE.Vector3(Math.sin(player.root.rotation.y)*.08,0,Math.cos(player.root.rotation.y)*.08));
+ const firstPos=pp.clone().add(new THREE.Vector3(Math.sin(player.root.rotation.y)*.42,.04,Math.cos(player.root.rotation.y)*.42));
  camera.position.lerpVectors(thirdPos,firstPos,camBlend);
  const lookThird=pp.clone();lookThird.y-=.18;
  const lookFirst=firstPos.clone().add(new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)));
