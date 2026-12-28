@@ -91,7 +91,7 @@ function buildCharacter(c){
  if(female&&!['hoodie'].includes(c.outfit)){[-1,1].forEach(s=>mesh(torso,sph(.095*build),prim,.105*s*build,.43,.145).scale.set(1,.9,.65))}
  if(longOutfit){const skirt=mesh(torso,new THREE.CylinderGeometry(.25*build,(c.outfit==='saree'||c.outfit==='lehenga'?.46:.34)*build,c.outfit==='kurta'||c.outfit==='sherwani'?.62:.78,28,1,true),prim,0,-.18,0);skirt.material.side=THREE.DoubleSide;
   const hem=mesh(torso,new THREE.TorusGeometry((c.outfit==='saree'||c.outfit==='lehenga'?.45:.33)*build,.022,8,36),sec,0,c.outfit==='kurta'||c.outfit==='sherwani'?.49:.57,0);hem.rotation.x=Math.PI/2;hem.position.y-=.98;}
- if(c.outfit==='saree'){const drape=mesh(torso,new THREE.BoxGeometry(.16,.78,.035),sec,.03,.3,.19);drape.rotation.z=-.55;const pallu=mesh(torso,new THREE.BoxGeometry(.3,.62,.025),sec,-.24,.12,-.16);pallu.rotation.z=.18}
+ if(c.outfit==='saree'){const drape=mesh(torso,new THREE.BoxGeometry(.16,.78,.035),sec,.03,.3,.19);drape.rotation.z=-.55;const pallu=mesh(torso,new THREE.BoxGeometry(.17,.66,.025),sec,-.19,.1,-.17);pallu.rotation.z=.06}
  if(c.outfit==='sherwani'||c.outfit==='kurta'){for(let i=0;i<5;i++)mesh(torso,sph(.022),sec,0,.52-i*.13,.205);mesh(torso,new THREE.TorusGeometry(.13,.025,8,24),sec,0,.62,.03).rotation.x=Math.PI/2.3}
  if(c.outfit==='hoodie'){mesh(torso,new THREE.BoxGeometry(.3,.18,.04),sec,0,.12,.19);mesh(torso,sph(.19),prim,0,.62,-.1).scale.set(1.1,.75,.8)}
  if(c.outfit==='tee')mesh(torso,new THREE.CylinderGeometry(.16,.16,.03,24),sec,0,.38,.18).rotation.x=Math.PI/2;
@@ -146,7 +146,7 @@ function findPath(start,goal){const step=.5,xs=[],zs=[];for(let x=-5.5;x<=5.51;x
   for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const i=cur.i+di,j=cur.j+dj;if(i<0||j<0||i>=xs.length||j>=zs.length||blocked(xs[i],zs[j]))continue;const g=cur.g+Math.hypot(di,dj)*step,k=key(i,j);if(seen.has(k)&&seen.get(k).g<=g)continue;const node={i,j,g,f:g+Math.hypot(xs[i]-xs[gi],zs[j]-zs[gj]),p:cur};seen.set(k,node);open.push(node)}}
  return[goal.clone()]}
 let compPath=[],compPathAt=0,compTarget=new THREE.Vector3();
-const keys=new Set();let yaw=.15,pitch=.28,zoom=4.6,firstPerson=false,camBlend=0,runToggle=false,joyVec={x:0,y:0};
+const keys=new Set();let yaw=.15,pitch=.14,zoom=4.6,firstPerson=false,camBlend=0,runToggle=false,joyVec={x:0,y:0};
 const seats=[{x:-4.25,z:-2.45,y:.82,ry:0,label:'sofa'},{x:-2.75,z:-2.45,y:.82,ry:0,label:'sofa'},{x:1.8,z:2.85,y:.55,ry:Math.PI,label:'chair'},{x:-.2,z:3.2,y:.55,ry:Math.PI,label:'chair'}];
 let playerSeat=null,companionSeat=null;
 function nearestSeat(p,max=1.7){let best=null,bd=max;for(const s of seats){const d=Math.hypot(p.x-s.x,p.z-s.z);if(d<bd){bd=d;best=s}}return best}
