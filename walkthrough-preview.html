@@ -252,7 +252,7 @@ function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.
  // In first person, facing follows camera yaw for natural WASD
  if(camBlend>.65&&!player.sitting&&player.speed<.1)player.root.rotation.y=Math.atan2(-Math.sin(yaw),-Math.cos(yaw));
  camera.lookAt(lookThird.lerp(lookFirst,camBlend));
- player.head.visible=camBlend<.72; // avoid head clipping in first person; body/arms remain visible looking down
+ player.root.visible=camBlend<.72; // avoid head clipping in first person; body/arms remain visible looking down
  const seat=nearestSeat(player.root.position,2.2),prompt=$('prompt');
  if(player.sitting){prompt.style.display='block';prompt.textContent='Seated together — press E to stand'}else if(seat){prompt.style.display='block';prompt.textContent='Press E to sit on the '+seat.label}else prompt.style.display='none';
  $('where').textContent=(player.sitting?'Seated · ':running&&player.speed>.1?'Running · ':player.speed>.1?'Walking · ':'')+'x '+player.root.position.x.toFixed(1)+', z '+player.root.position.z.toFixed(1);
